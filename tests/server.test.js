@@ -29,3 +29,21 @@ test('analytics accepts an event without requesting the inserted visitor row', a
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
 });
+
+test('security headers are present on the legacy server', async () => {
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+
+  try {
+    const address = server.address();
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/health`);
+    const hsts = response.headers.get('strict-transport-security');
+    const csp = response.headers.get('content-security-policy');
+
+    assert.equal(response.status, 200);
+    assert.match(hsts || '', /max-age=31536000/);
+    assert.match(csp || '', /frame-ancestors 'self' https:\/\/chatgpt\.com/);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});

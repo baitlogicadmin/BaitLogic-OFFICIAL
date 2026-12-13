@@ -3,5 +3,24 @@
   "buildCommand": "cd mobile-app && npm ci && npm run build",
   "outputDirectory": "mobile-app/dist/client",
   "cleanUrls": true,
-  "framework": "vite"
+  "framework": "vite",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; connect-src 'self' https://gibaaxzltpdizayvicgf.supabase.co https://api.weather.gov https://waterservices.usgs.gov https://api.bigdatacloud.net https://air-quality-api.open-meteo.com https://api.open-meteo.com; img-src 'self' data: https://basemap.nationalmap.gov https://tile.openstreetmap.org https://*.tile.openstreetmap.org; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'self' https://chatgpt.com; base-uri 'self'; form-action 'self'" },
+        { "key": "Permissions-Policy", "value": "geolocation=(self)" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, max-age=0" }
+      ]
+    }
+  ]
 }

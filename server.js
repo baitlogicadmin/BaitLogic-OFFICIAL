@@ -18,7 +18,24 @@ function supabaseHeaders(extra={}){const headers={apikey:SUPABASE_KEY,'Content-T
 async function supabaseRequest(pathname,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const response=await fetch(`${SUPABASE_URL}/rest/v1/${pathname}`,{...options,signal:controller.signal,headers:supabaseHeaders(options.headers||{})});const text=await response.text();if(!response.ok)throw new Error(`Supabase error ${response.status}: ${text}`);return text?JSON.parse(text):null}finally{clearTimeout(timer)}}
 const rateMap=new Map();function rateLimit(req,res,next){const key=`${req.ip}:${req.path}`;const current=rateMap.get(key)||{count:0,start:Date.now()};if(Date.now()-current.start>60000){rateMap.set(key,{count:1,start:Date.now()});return next()}if(current.count>=40)return res.status(429).json({error:'Too many requests. Please slow down.'});current.count++;rateMap.set(key,current);next()}
 function adminAuth(req,res,next){if(!ADMIN_KEY)return res.status(503).json({error:'Admin access is not configured.'});const supplied=req.headers['x-admin-key']||req.query.key;if(!supplied||supplied!==ADMIN_KEY)return res.status(401).json({error:'Unauthorized'});next()}
-app.disable('x-powered-by');app.use(helmet({contentSecurityPolicy:false}));app.use(express.json({limit:'250kb'}));app.use(express.urlencoded({extended:false}));app.use('/api',rateLimit);app.use(express.static(PUBLIC_DIR,{extensions:['html'],maxAge:'5m'}));
+app.disable('x-powered-by');
+app.use(helmet({
+  hsts:{maxAge:31536000,includeSubDomains:true,preload:false},
+  contentSecurityPolicy:{
+    directives:{
+      defaultSrc:["'self'"],
+      scriptSrc:["'self'","https://challenges.cloudflare.com","https://unpkg.com"],
+      styleSrc:["'self'","'unsafe-inline'","https://unpkg.com"],
+      connectSrc:["'self'", "https://gibaaxzltpdizayvicgf.supabase.co","https://api.weather.gov","https://waterservices.usgs.gov","https://api.bigdatacloud.net","https://air-quality-api.open-meteo.com","https://api.open-meteo.com"],
+      imgSrc:["'self'","data:","https://basemap.nationalmap.gov","https://tile.openstreetmap.org","https://*.tile.openstreetmap.org"],
+      frameSrc:["'self'","https://challenges.cloudflare.com"],
+      frameAncestors:["'self'","https://chatgpt.com"],
+      baseUri:["'self'"],
+      formAction:["'self'"]
+    }
+  }
+}));
+app.use(express.json({limit:'250kb'}));app.use(express.urlencoded({extended:false}));app.use('/api',rateLimit);app.use(express.static(PUBLIC_DIR,{extensions:['html'],maxAge:'5m'}));
 app.get(['/bal','/bal/'],(req,res)=>res.sendFile(path.join(PUBLIC_DIR,'barometer.html')));
 app.get('/api/health',(req,res)=>res.json({ok:true,siteTitle:SITE_TITLE,storage:'supabase',timestamp:nowIso()}));
 app.post('/api/events',async(req,res,next)=>{try{const eventName=toText(req.body.event_name,60),eventPath=toText(req.body.path,200),sessionId=toText(req.body.session_id,80),referrer=toText(req.body.referrer,300);if(!eventName)return res.status(400).json({error:'Event name required.'});await supabaseRequest('analytics_events',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({event_name:eventName,path:eventPath||null,session_id:sessionId||null,referrer:referrer||null})});res.status(204).end()}catch(e){next(e)}});

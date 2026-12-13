@@ -4,7 +4,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "build": "echo No build step required"
+    "build": "echo No build step required",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@sentry/react-native": "^8.21.0",
