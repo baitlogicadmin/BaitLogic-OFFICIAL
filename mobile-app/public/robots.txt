@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /admin.html
+
+Sitemap: https://bait-logic.com/sitemap.xml
